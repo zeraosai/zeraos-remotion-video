@@ -25,7 +25,7 @@ jobs:
           sudo apt-get install -y libnss3 libatk1.0-0 libatk-bridge2.0-0 libcups2 libdrm2 libxkbcommon0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libgbm1 libasound2t64 ffmpeg || sudo apt-get install -y ffmpeg
           npm install --legacy-peer-deps
 
-      - name: Generate Missing Scene Assets for Remotion
+      - name: Generate Fast Scene Clips (5 Seconds)
         run: |
           mkdir -p public/scenes
           SCENES=$(grep -rohE "scene-[0-9A-Za-z_-]+\.mp4" src/ | sort -u)
@@ -34,19 +34,22 @@ jobs:
           fi
           IDX=1
           for S in $SCENES; do
-            echo "Generating public/scenes/$S ..."
             HUE=$((IDX * 45))
-            ffmpeg -y -f lavfi -i "testsrc2=size=1920x1080:rate=30:duration=45" \
-              -vf "hue=h=${HUE}:s=1.4,geq=r='p(X,Y)*0.2':g='p(X,Y)*0.65':b='p(X,Y)*0.95',drawgrid=w=80:h=80:t=1:c=cyan@0.25" \
+            ffmpeg -y -f lavfi -i "gradients=s=1280x720:r=30:d=45:c0=0x050d1a:c1=0x003355:speed=0.02" \
+              -vf "hue=h=${HUE},drawgrid=w=80:h=80:t=1:c=cyan@0.2" \
               -c:v libx264 -preset ultrafast -pix_fmt yuv420p "public/scenes/$S"
             IDX=$((IDX + 1))
           done
-          ls -lh public/scenes/
 
-      - name: Render 4K 60fps Remotion Video
+      - name: Render Remotion Video
         run: |
           mkdir -p out
-          npx remotion render ZeraOSTelecom out/ZeraOS_Remotion_Final.mp4 --codec=h264 --crf=18
+          npx remotion render ZeraOSTelecom out/ZeraOS_Remotion_Final.mp4 \
+            --codec=h264 \
+            --crf=20 \
+            --scale=0.5 \
+            --every-nth-frame=2 \
+            --concurrency=2
 
       - name: Publish Remotion Video to GitHub Release
         uses: softprops/action-gh-release@v2
