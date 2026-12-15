@@ -22,16 +22,20 @@ jobs:
       - name: Install Dependencies & Chrome Libraries
         run: |
           sudo apt-get update
-          sudo apt-get install -y libnss3 libatk1.0-0 libatk-bridge2.0-0 libcups2 libdrm2 libxkbcommon0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libgbm1 libasound2 ffmpeg
+          sudo apt-get install -y libnss3 libatk1.0-0 libatk-bridge2.0-0 libcups2 libdrm2 libxkbcommon0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libgbm1 libasound2t64 ffmpeg || sudo apt-get install -y ffmpeg
           npm install
 
       - name: Render Remotion Video
         run: |
-          COMP_ID=$(npx remotion compositions src/index.ts 2>/dev/null | awk 'NR==1{print $1}')
+          mkdir -p out
+          ENTRY=$(find src -maxdepth 2 -name "index.ts*" | head -n 1)
+          echo "Using entry file: $ENTRY"
+          COMP_ID=$(npx remotion compositions "$ENTRY" 2>/dev/null | grep -v "Composition" | awk 'NF>0 {print $1; exit}')
+          echo "Detected Composition ID: $COMP_ID"
           if [ -z "$COMP_ID" ]; then
-            npx remotion render out/ZeraOS_Remotion_Final.mp4 --codec=h264 --crf=18
+            npx remotion render "$ENTRY" out/ZeraOS_Remotion_Final.mp4 --codec=h264 --crf=18
           else
-            npx remotion render src/index.ts "$COMP_ID" out/ZeraOS_Remotion_Final.mp4 --codec=h264 --crf=18
+            npx remotion render "$ENTRY" "$COMP_ID" out/ZeraOS_Remotion_Final.mp4 --codec=h264 --crf=18
           fi
 
       - name: Publish Remotion Video to GitHub Release
