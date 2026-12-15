@@ -1,4 +1,4 @@
-name: Render ZeraOS Remotion 4K Video
+name: Render ZeraOS Remotion Synced Video
 
 on:
   push:
@@ -19,42 +19,36 @@ jobs:
         with:
           node-version: '22'
 
-      - name: Install Dependencies & Chrome Libraries
+      - name: Install Dependencies & Python Libraries
         run: |
           sudo apt-get update
-          sudo apt-get install -y libnss3 libatk1.0-0 libatk-bridge2.0-0 libcups2 libdrm2 libxkbcommon0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libgbm1 libasound2t64 ffmpeg || sudo apt-get install -y ffmpeg
+          sudo apt-get install -y libnss3 libatk1.0-0 libatk-bridge2.0-0 libcups2 libdrm2 libxkbcommon0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libgbm1 libasound2t64 ffmpeg fonts-dejavu-core || sudo apt-get install -y ffmpeg
+          pip install numpy pillow
           npm install --legacy-peer-deps
 
-      - name: Generate Fast Scene Clips
-        run: |
-          mkdir -p public/scenes
-          SCENES=$(grep -rohE "scene-[0-9A-Za-z_-]+\.mp4" src/ | sort -u)
-          if [ -z "$SCENES" ]; then
-            SCENES="scene-01.mp4 scene-02.mp4 scene-03.mp4 scene-04.mp4 scene-05.mp4 scene-06.mp4"
-          fi
-          IDX=1
-          for S in $SCENES; do
-            HUE=$((IDX * 45))
-            ffmpeg -y -f lavfi -i "gradients=s=1920x1080:r=30:d=45:c0=0x050d1a:c1=0x003355:speed=0.02" \
-              -vf "hue=h=${HUE},drawgrid=w=80:h=80:t=1:c=cyan@0.2" \
-              -c:v libx264 -preset ultrafast -pix_fmt yuv420p "public/scenes/$S"
-            IDX=$((IDX + 1))
-          done
+      - name: Generate Real Telecom Scene Visuals
+        run: python3 generate_real_scenes.py
 
-      - name: Render Full 4K Ultra HD Remotion Video
+      - name: Render Remotion Video (Full Normal Speed)
         run: |
           mkdir -p out
-          npx remotion render ZeraOSTelecom out/ZeraOS_Remotion_4K_Final.mp4 \
+          npx remotion render ZeraOSTelecom out/raw_video.mp4 \
             --codec=h264 \
             --crf=18 \
-            --every-nth-frame=2 \
+            --scale=0.5 \
             --concurrency=2
 
-      - name: Publish 4K Video to GitHub Release
+      - name: Mux Crystal-Clear Original Audio (320kbps AAC)
+        run: |
+          ffmpeg -y -i out/raw_video.mp4 -i public/audio/voiceover.mp3 \
+            -c:v copy -c:a aac -b:a 320k -ar 48000 -map 0:v:0 -map 1:a:0 -shortest \
+            out/ZeraOS_Remotion_Crystal_Final.mp4
+
+      - name: Publish Crystal-Clear Video to GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v2.0-remotion-4k
-          name: ZeraOS Remotion 4K Telecom Video
-          files: out/ZeraOS_Remotion_4K_Final.mp4
+          tag_name: v3.0-crystal-sync
+          name: ZeraOS Telecom Crystal Clear Video
+          files: out/ZeraOS_Remotion_Crystal_Final.mp4
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
