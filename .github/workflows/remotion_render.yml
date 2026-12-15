@@ -1,4 +1,4 @@
-name: Render ZeraOS Remotion Video
+name: Render ZeraOS Remotion 4K Video
 
 on:
   push:
@@ -25,7 +25,7 @@ jobs:
           sudo apt-get install -y libnss3 libatk1.0-0 libatk-bridge2.0-0 libcups2 libdrm2 libxkbcommon0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libgbm1 libasound2t64 ffmpeg || sudo apt-get install -y ffmpeg
           npm install --legacy-peer-deps
 
-      - name: Generate Fast Scene Clips (5 Seconds)
+      - name: Generate Fast Scene Clips
         run: |
           mkdir -p public/scenes
           SCENES=$(grep -rohE "scene-[0-9A-Za-z_-]+\.mp4" src/ | sort -u)
@@ -35,27 +35,26 @@ jobs:
           IDX=1
           for S in $SCENES; do
             HUE=$((IDX * 45))
-            ffmpeg -y -f lavfi -i "gradients=s=1280x720:r=30:d=45:c0=0x050d1a:c1=0x003355:speed=0.02" \
+            ffmpeg -y -f lavfi -i "gradients=s=1920x1080:r=30:d=45:c0=0x050d1a:c1=0x003355:speed=0.02" \
               -vf "hue=h=${HUE},drawgrid=w=80:h=80:t=1:c=cyan@0.2" \
               -c:v libx264 -preset ultrafast -pix_fmt yuv420p "public/scenes/$S"
             IDX=$((IDX + 1))
           done
 
-      - name: Render Remotion Video
+      - name: Render Full 4K Ultra HD Remotion Video
         run: |
           mkdir -p out
-          npx remotion render ZeraOSTelecom out/ZeraOS_Remotion_Final.mp4 \
+          npx remotion render ZeraOSTelecom out/ZeraOS_Remotion_4K_Final.mp4 \
             --codec=h264 \
-            --crf=20 \
-            --scale=0.5 \
+            --crf=18 \
             --every-nth-frame=2 \
             --concurrency=2
 
-      - name: Publish Remotion Video to GitHub Release
+      - name: Publish 4K Video to GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.0-remotion
-          name: ZeraOS Remotion Telecom Video
-          files: out/ZeraOS_Remotion_Final.mp4
+          tag_name: v2.0-remotion-4k
+          name: ZeraOS Remotion 4K Telecom Video
+          files: out/ZeraOS_Remotion_4K_Final.mp4
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
