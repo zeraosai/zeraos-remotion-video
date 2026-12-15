@@ -1,0 +1,44 @@
+name: Render ZeraOS Remotion Video
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  render-remotion:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install Dependencies & Chrome Libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libnss3 libatk1.0-0 libatk-bridge2.0-0 libcups2 libdrm2 libxkbcommon0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libgbm1 libasound2 ffmpeg
+          npm install
+
+      - name: Render Remotion Video
+        run: |
+          COMP_ID=$(npx remotion compositions src/index.ts 2>/dev/null | awk 'NR==1{print $1}')
+          if [ -z "$COMP_ID" ]; then
+            npx remotion render out/ZeraOS_Remotion_Final.mp4 --codec=h264 --crf=18
+          else
+            npx remotion render src/index.ts "$COMP_ID" out/ZeraOS_Remotion_Final.mp4 --codec=h264 --crf=18
+          fi
+
+      - name: Publish Remotion Video to GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0-remotion
+          name: ZeraOS Remotion Telecom Video
+          files: out/ZeraOS_Remotion_Final.mp4
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
