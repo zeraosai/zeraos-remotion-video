@@ -64,4 +64,4 @@ export const ZeraOSTelecom: React.FC = () => {
       <EndLogo/>
     </Sequence>
   </AbsoluteFill>;
-};\n
+};
