@@ -25,20 +25,10 @@ jobs:
           sudo apt-get install -y libnss3 libatk1.0-0 libatk-bridge2.0-0 libcups2 libdrm2 libxkbcommon0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libgbm1 libasound2t64 ffmpeg || sudo apt-get install -y ffmpeg
           npm install --legacy-peer-deps
 
-      - name: Check Remotion Compositions & Render
+      - name: Render 4K 60fps Remotion Video
         run: |
           mkdir -p out
-          ls -la
-          ls -la src/ || true
-          ls -la public/ || true
-          npx remotion compositions
-          COMP_ID=$(npx remotion compositions | awk '/^[A-Za-z0-9_-]+[[:space:]]+[0-9]+x[0-9]+/ {print $1; exit}')
-          echo "Detected Composition ID: $COMP_ID"
-          if [ -z "$COMP_ID" ]; then
-            npx remotion render out/ZeraOS_Remotion_Final.mp4 --codec=h264 --crf=18
-          else
-            npx remotion render "$COMP_ID" out/ZeraOS_Remotion_Final.mp4 --codec=h264 --crf=18
-          fi
+          npx remotion render ZeraOSTelecom out/ZeraOS_Remotion_Final.mp4 --codec=h264 --crf=18
 
       - name: Publish Remotion Video to GitHub Release
         uses: softprops/action-gh-release@v2
