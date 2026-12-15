@@ -56,7 +56,7 @@ def render_scene(filename, idx):
 
         if mode == 1:
             # 5G/6G टावर्स और लाइव RF बीमफॉर्मिंग + फाइबर लिंक
-            for tx in:
+            for tx in [320, 960]:
                 draw.polygon([(tx, 180), (tx-45, 520), (tx+45, 520)], outline=(0, 225, 255), width=3)
                 for r in range(1, 5):
                     rad = ((t * 85 + r * 45) % 190) + 15
